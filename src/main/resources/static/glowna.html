@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Strona Główna</title>
+  <style>
+    :root {
+      --primary: #4CAF50;
+      --primary-dark: #388E3C;
+      --bg: #f0f2f5;
+      --card-bg: #ffffff;
+      --text-color: #333;
+      --border-radius: 12px;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s ease;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text-color);
+    }
+
+    header {
+      background-color: var(--primary);
+      padding: 20px 30px;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+
+    header h2 {
+      margin: 0;
+      font-size: 1.8rem;
+      font-weight: 500;
+    }
+
+    .header-buttons button {
+      background: white;
+      color: var(--primary);
+      border: none;
+      padding: 10px 16px;
+      margin-left: 10px;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-weight: bold;
+      transition: var(--transition);
+    }
+
+    .header-buttons button:hover {
+      background-color: #f9f9f9;
+      transform: scale(1.05);
+    }
+
+    .container {
+      padding: 30px 5vw;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    #searchInput {
+      margin-bottom: 25px;
+      padding: 12px 16px;
+      width: 100%;
+      border-radius: var(--border-radius);
+      border: 1px solid #ccc;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+      font-size: 1rem;
+    }
+
+    .event {
+      background-color: var(--card-bg);
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+    }
+
+    .event:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+    }
+
+    .event h3 {
+      margin-top: 0;
+      font-size: 1.4rem;
+      color: var(--primary-dark);
+    }
+
+    .event p {
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+
+    .event button {
+      margin-top: 15px;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: var(--transition);
+    }
+
+    .event button:hover {
+      background-color: var(--primary-dark);
+      transform: scale(1.03);
+    }
+
+    #pagination {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    #pagination button {
+      margin: 0 6px;
+      padding: 10px 14px;
+      border: none;
+      background-color: #e0e0e0;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: var(--transition);
+    }
+
+    #pagination button:hover {
+      background-color: #d5d5d5;
+    }
+
+    #pagination button.active {
+      background-color: var(--primary);
+      color: white;
+      font-weight: bold;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .header-buttons {
+        margin-top: 10px;
+      }
+
+      .header-buttons button {
+        margin: 5px 5px 0 0;
+      }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h2>Wydarzenia</h2>
+  <div class="header-buttons">
+    <button onclick="window.location.href='/koszyk.html'">Koszyk</button>
+    <button onclick="window.location.href='/moje_wydarzenia.html'">Moje bilety</button>
+    <button onclick="logout()">Wyloguj</button>
+  </div>
+</header>
+
+<div class="container">
+  <input type="text" id="searchInput" placeholder="Szukaj wydarzenia..." oninput="filterAndRender()" />
+  <div id="eventsContainer"></div>
+  <div id="pagination" style="margin-top: 20px; text-align: center;"></div>
+</div>
+
+<script>
+  let allEvents = [];
+  let filteredEvents = [];
+  const EVENTS_PER_PAGE = 10;
+  let currentPage = 1;
+
+  async function checkLogin() {
+    const response = await fetch('/api/auth/me', { credentials: 'include' });
+    if (response.status !== 200) {
+      window.location.href = "/login.html";
+      return null;
+    }
+    const user = await response.json();
+    if (user.role === 'organizer') {
+      const container = document.querySelector('.header-buttons');
+      const addButton = document.createElement('button');
+      addButton.textContent = "Dodaj wydarzenie";
+      addButton.onclick = () => window.location.href = "/dodaj_event.html";
+      const myEventsButton = document.createElement('button');
+      myEventsButton.textContent = "Moje wydarzenia";
+      myEventsButton.onclick = () => window.location.href = "/moje_eventy.html";
+      container.prepend(myEventsButton);
+      container.prepend(addButton);
+    }
+    return user;
+  }
+
+  async function loadEvents() {
+    const response = await fetch('/api/events/upcoming', { credentials: 'include' });
+    allEvents = await response.json();
+    filteredEvents = [...allEvents];
+    currentPage = 1;
+    renderEvents();
+  }
+
+  function filterAndRender() {
+    const query = document.getElementById('searchInput').value.toLowerCase();
+    filteredEvents = allEvents.filter(event =>
+            event.name.toLowerCase().includes(query)
+    );
+    currentPage = 1;
+    renderEvents();
+  }
+
+  function renderEvents() {
+    const container = document.getElementById('eventsContainer');
+    container.innerHTML = '';
+
+    const start = (currentPage - 1) * EVENTS_PER_PAGE;
+    const end = start + EVENTS_PER_PAGE;
+    const eventsToShow = filteredEvents.slice(start, end);
+
+    eventsToShow.forEach(event => {
+      const div = document.createElement('div');
+      div.className = 'event';
+      div.innerHTML = `
+        <h3>${event.name}</h3>
+        <p>${event.description}</p>
+        <p><strong>Lokalizacja:</strong> ${event.location}</p>
+        <p><strong>Data:</strong> ${event.date} ${event.time}</p>
+        <button onclick="reserveTicket('${event.id}')">Zarezerwuj</button>
+      `;
+      container.appendChild(div);
+    });
+
+    renderPagination();
+  }
+
+  function renderPagination() {
+    const pagination = document.getElementById('pagination');
+    pagination.innerHTML = '';
+    const totalPages = Math.ceil(filteredEvents.length / EVENTS_PER_PAGE);
+
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.textContent = i;
+      if (i === currentPage) btn.classList.add('active');
+      btn.onclick = () => {
+        currentPage = i;
+        renderEvents();
+      };
+      pagination.appendChild(btn);
+    }
+  }
+
+  async function reserveTicket(eventId) {
+    try {
+      const resResponse = await fetch('/api/reservations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ eventId })
+      });
+
+      if (!resResponse.ok) {
+        const err = await resResponse.text();
+        alert("Błąd rezerwacji: " + err);
+        return;
+      }
+
+      const reservation = await resResponse.json();
+      const userResp = await fetch('/api/auth/me', { credentials: 'include' });
+      const user = await userResp.json();
+
+      const ticketPayload = {
+        reservationId: reservation.id,
+        eventId,
+        assignedUserId: user.id,
+        type: "STANDARD",
+        price: 0,
+        seat: 1
+      };
+
+      const ticketResponse = await fetch('/api/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(ticketPayload)
+      });
+
+      if (!ticketResponse.ok) {
+        const msg = await ticketResponse.text();
+        alert("Rezerwacja OK, ale bilet NIE został dodany: " + msg);
+        return;
+      }
+
+      alert("Rezerwacja i bilet zostały zapisane.");
+    } catch (e) {
+      console.error("Błąd w reserveTicket:", e);
+      alert("Wystąpił błąd: " + e.message);
+    }
+  }
+
+  function logout() {
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include'
+    }).then(() => {
+      window.location.href = "/login.html";
+    });
+  }
+
+  checkLogin().then(user => {
+    if (user) loadEvents();
+  });
+</script>
+</body>
+</html>

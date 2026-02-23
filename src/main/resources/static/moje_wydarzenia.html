@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Moje wydarzenia</title>
+  <style>
+    :root {
+      --primary: #4CAF50;
+      --primary-dark: #388E3C;
+      --bg: #f0f2f5;
+      --card-bg: #ffffff;
+      --text-color: #333;
+      --border-radius: 12px;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s ease;
+      --cancel-color: #e53935;
+      --cancel-color-dark: #c62828;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text-color);
+    }
+
+    header {
+      background-color: var(--primary);
+      padding: 20px 30px;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow);
+    }
+
+    header h2 {
+      margin: 0;
+      font-size: 1.8rem;
+      font-weight: 500;
+    }
+
+    .header-buttons button {
+      background: white;
+      color: var(--primary);
+      border: none;
+      padding: 10px 16px;
+      margin-left: 10px;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+
+    .header-buttons button:hover {
+      background-color: #f9f9f9;
+      transform: scale(1.05);
+    }
+
+    .container {
+      padding: 30px 5vw;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      margin-top: 40px;
+      margin-bottom: 20px;
+      color: var(--text-color);
+      font-weight: 600;
+      font-size: 1.5rem;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 14px 18px;
+      margin-bottom: 25px;
+      border-radius: var(--border-radius);
+      border: 1px solid #ccc;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+      font-size: 1rem;
+      transition: border-color 0.3s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    .event {
+      background-color: var(--card-bg);
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+    }
+
+    .event:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+    }
+
+    .event h3 {
+      margin-top: 0;
+      font-size: 1.4rem;
+      color: var(--primary-dark);
+    }
+
+    .event p {
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+
+    ul {
+      list-style-type: disc;
+      padding-left: 20px;
+      margin-top: 10px;
+    }
+
+    ul li {
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1rem;
+    }
+
+    ul li button {
+      font-size: 0.9rem;
+      padding: 6px 12px;
+      border-radius: var(--border-radius);
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    ul li button:not(.cancel) {
+      background-color: var(--primary);
+      color: white;
+    }
+
+    ul li button:not(.cancel):hover {
+      background-color: var(--primary-dark);
+      transform: scale(1.05);
+    }
+
+    ul li button.cancel {
+      background-color: var(--cancel-color);
+      color: white;
+    }
+
+    ul li button.cancel:hover {
+      background-color: var(--cancel-color-dark);
+      transform: scale(1.05);
+    }
+
+    .pagination {
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    .pagination button {
+      margin: 0 6px;
+      padding: 10px 16px;
+      border: none;
+      background-color: #e0e0e0;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: var(--transition);
+      color: var(--text-color);
+    }
+
+    .pagination button:hover:not(:disabled) {
+      background-color: #d5d5d5;
+    }
+
+    .pagination button:disabled {
+      background-color: #ccc;
+      color: #888;
+      cursor: not-allowed;
+    }
+
+    .pagination span {
+      font-weight: 600;
+      margin: 0 10px;
+      color: var(--text-color);
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .header-buttons {
+        margin-top: 10px;
+      }
+
+      .header-buttons button {
+        margin: 5px 5px 0 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2>Moje zarezerwowane wydarzenia</h2>
+  <div class="header-buttons">
+    <button onclick="goToMain()">Powrót</button>
+    <button onclick="logout()">Wyloguj</button>
+  </div>
+</header>
+
+<div class="container">
+  <h3 class="section-title">Nadchodzące wydarzenia</h3>
+  <input type="text" id="searchUpcoming" class="search-input" placeholder="Szukaj nadchodzących wydarzeń..." oninput="filterUpcomingEvents()" />
+  <div id="reservedEvents"></div>
+
+  <h3 class="section-title">Przeszłe wydarzenia</h3>
+  <input type="text" id="searchPast" class="search-input" placeholder="Szukaj przeszłych wydarzeń..." oninput="filterPastEvents()" />
+  <div id="pastEvents"></div>
+</div>
+
+<script>
+  let currentUser;
+  const eventsPerPage = 5;
+  let upcomingPage = 1;
+  let pastPage = 1;
+
+  let upcomingEvents = [];
+  let filteredUpcomingEvents = [];
+  let pastEvents = [];
+  let filteredPastEvents = [];
+
+  async function fetchCurrentUser() {
+    const res = await fetch('/api/auth/me', { credentials: 'include' });
+    if (!res.ok) {
+      window.location.href = "/login.html";
+      return;
+    }
+    currentUser = await res.json();
+  }
+
+  async function loadReservedEvents() {
+    const response = await fetch(`/api/events/reserved/upcoming/${currentUser.id}`, {
+      credentials: 'include'
+    });
+    upcomingEvents = await response.json();
+    filteredUpcomingEvents = [...upcomingEvents];
+    upcomingPage = 1;
+    renderUpcomingPage();
+  }
+
+  async function loadPastReservedEvents() {
+    const response = await fetch(`/api/events/reserved/past/${currentUser.id}`, {
+      credentials: 'include'
+    });
+    pastEvents = await response.json();
+    filteredPastEvents = [...pastEvents];
+    pastPage = 1;
+    renderPastPage();
+  }
+
+  function filterUpcomingEvents() {
+    const query = document.getElementById('searchUpcoming').value.toLowerCase();
+    filteredUpcomingEvents = upcomingEvents.filter(event => event.name.toLowerCase().includes(query));
+    upcomingPage = 1;
+    renderUpcomingPage();
+  }
+
+  function filterPastEvents() {
+    const query = document.getElementById('searchPast').value.toLowerCase();
+    filteredPastEvents = pastEvents.filter(event => event.name.toLowerCase().includes(query));
+    pastPage = 1;
+    renderPastPage();
+  }
+
+  async function renderUpcomingPage() {
+    const container = document.getElementById('reservedEvents');
+    container.innerHTML = '';
+
+    if (filteredUpcomingEvents.length === 0) {
+      container.innerHTML = '<p>Brak nadchodzących wydarzeń.</p>';
+      return;
+    }
+
+    const start = (upcomingPage - 1) * eventsPerPage;
+    const paginated = filteredUpcomingEvents.slice(start, start + eventsPerPage);
+
+    for (const event of paginated) {
+      const div = document.createElement('div');
+      div.className = 'event';
+
+      const eventHeader = document.createElement('div');
+      eventHeader.innerHTML = `
+        <h3>${event.name}</h3>
+        <p><strong>Opis:</strong> ${event.description}</p>
+        <p><strong>Data:</strong> ${event.date} ${event.time}</p>
+        <p><strong>Lokalizacja:</strong> ${event.location}</p>
+      `;
+
+      div.appendChild(eventHeader);
+
+      try {
+        const ticketResp = await fetch(`/api/tickets/by-event-and-user/${event.id}`, {
+          credentials: 'include'
+        });
+
+        const contentType = ticketResp.headers.get('Content-Type') || '';
+
+        if (!ticketResp.ok || !contentType.includes('application/json')) {
+          div.innerHTML += `<p style="color:red;">Nie udało się załadować biletów.</p>`;
+          container.appendChild(div);
+          continue;
+        }
+
+        const tickets = await ticketResp.json();
+
+        if (!Array.isArray(tickets) || tickets.length === 0) {
+          div.innerHTML += `<p style="color:gray;">Brak biletów dla tego wydarzenia.</p>`;
+          container.appendChild(div);
+          continue;
+        }
+
+        const ul = document.createElement('ul');
+        ul.style.paddingLeft = '20px';
+
+        for (const ticket of tickets) {
+          const li = document.createElement('li');
+          li.style.marginBottom = '10px';
+
+          // Przycisk anulowania z klasą "cancel"
+          li.innerHTML = `
+            Bilet ID: ${ticket.ticketId}
+            <button onclick="resendSingleTicket('${ticket.ticketId}')">Wyślij ponownie</button>
+            <button class="cancel" onclick="cancelTicketReservation('${ticket.ticketId}')">Anuluj rezerwację</button>
+          `;
+          ul.appendChild(li);
+        }
+
+        div.appendChild(ul);
+
+      } catch (err) {
+        console.error("Błąd podczas pobierania biletów:", err);
+        div.innerHTML += `<p style="color:red;">Wystąpił błąd podczas pobierania biletów.</p>`;
+      }
+
+      container.appendChild(div);
+    }
+
+    container.appendChild(createPaginationControls('upcoming'));
+  }
+
+  function renderPastPage() {
+    const container = document.getElementById('pastEvents');
+    container.innerHTML = '';
+
+    if (filteredPastEvents.length === 0) {
+      container.innerHTML = '<p>Brak przeszłych wydarzeń.</p>';
+      return;
+    }
+
+    const start = (pastPage - 1) * eventsPerPage;
+    const paginated = filteredPastEvents.slice(start, start + eventsPerPage);
+
+    paginated.forEach(event => {
+      const div = document.createElement('div');
+      div.className = 'event';
+      div.innerHTML = `
+        <h3>${event.name}</h3>
+        <p><strong>Opis:</strong> ${event.description}</p>
+        <p><strong>Data:</strong> ${event.date} ${event.time}</p>
+        <p><strong>Lokalizacja:</strong> ${event.location}</p>
+      `;
+      container.appendChild(div);
+    });
+
+    container.appendChild(createPaginationControls('past'));
+  }
+
+  function createPaginationControls(type) {
+    const totalEvents = type === 'upcoming' ? filteredUpcomingEvents.length : filteredPastEvents.length;
+    const currentPage = type === 'upcoming' ? upcomingPage : pastPage;
+    const totalPages = Math.ceil(totalEvents / eventsPerPage);
+
+    const div = document.createElement('div');
+    div.className = 'pagination';
+
+    const prevBtn = document.createElement('button');
+    prevBtn.textContent = 'Poprzednia';
+    prevBtn.disabled = currentPage === 1;
+    prevBtn.onclick = () => {
+      if (type === 'upcoming') {
+        upcomingPage--;
+        renderUpcomingPage();
+      } else {
+        pastPage--;
+        renderPastPage();
+      }
+    };
+
+    const nextBtn = document.createElement('button');
+    nextBtn.textContent = 'Następna';
+    nextBtn.disabled = currentPage === totalPages;
+    nextBtn.onclick = () => {
+      if (type === 'upcoming') {
+        upcomingPage++;
+        renderUpcomingPage();
+      } else {
+        pastPage++;
+        renderPastPage();
+      }
+    };
+
+    div.appendChild(prevBtn);
+    div.appendChild(document.createTextNode(` Strona ${currentPage} z ${totalPages} `));
+    div.appendChild(nextBtn);
+
+    return div;
+  }
+
+  async function resendSingleTicket(ticketId) {
+    try {
+      const resendResp = await fetch(`/api/tickets/resend?ticketId=${ticketId}`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+
+      const text = await resendResp.text();
+
+      if (!resendResp.ok) {
+        alert(`❌ Błąd przy wysyłaniu biletu ${ticketId}: ${text}`);
+        return;
+      }
+
+      alert(`✔️ Bilet ${ticketId} wysłany: ${text}`);
+    } catch (e) {
+      console.error("Błąd podczas ponownego wysyłania biletu:", e);
+      alert(`Wystąpił błąd podczas wysyłania biletu ${ticketId}`);
+    }
+  }
+
+  async function cancelTicketReservation(ticketId) {
+    if (!confirm("Czy na pewno chcesz anulować rezerwację tego biletu?")) return;
+
+    try {
+      const cancelResp = await fetch(`/api/tickets/${ticketId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+
+      const text = await cancelResp.text();
+
+      if (!cancelResp.ok) {
+        alert(`❌ Nie udało się anulować biletu ${ticketId}: ${text}`);
+        return;
+      }
+
+      alert(`✔️ Bilet ${ticketId} został anulowany.`);
+      await loadReservedEvents(); // Odśwież listę wydarzeń
+    } catch (e) {
+      console.error("Błąd podczas anulowania rezerwacji:", e);
+      alert(`⚠️ Wystąpił błąd przy anulowaniu biletu ${ticketId}`);
+    }
+  }
+
+  function goToMain() {
+    window.location.href = "/glowna.html";
+  }
+
+  function logout() {
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include'
+    }).then(() => {
+      window.location.href = "/login.html";
+    });
+  }
+
+  fetchCurrentUser().then(() => {
+    loadReservedEvents();
+    loadPastReservedEvents();
+  });
+</script>
+
+</body>
+</html>
